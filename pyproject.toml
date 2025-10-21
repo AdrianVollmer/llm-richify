@@ -1,0 +1,24 @@
+[project]
+name = "llm-richify"
+version = "0.1.0"
+description = "LLM plugin for beautiful markdown rendering using Rich"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [
+    { name = "LLM Plugin Developer" }
+]
+license = { text = "Apache-2.0" }
+dependencies = [
+    "llm",
+    "rich>=13.9.4",
+]
+
+[project.entry-points.llm]
+richify = "llm_richify"
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["llm_richify"]
