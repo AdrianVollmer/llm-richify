@@ -36,15 +36,24 @@ The output will be rendered with:
 - **Real-time streaming**: Markdown is rendered as it streams from the LLM
 - **Custom heading styles**: Headers are left-aligned with # prefix for better readability
 - **Syntax highlighting**: Code blocks are highlighted with the ansi_dark theme
+- **Advanced input editing**: When using `llm chat`:
+  - Multi-line editing with cursor movement (arrow keys work across lines)
+  - Command history (Up/Down arrows to recall previous prompts, persisted across sessions)
+  - Emacs/Vi keybindings support
+  - Use `!multi` to enter advanced multi-line mode with full editing capabilities
 - **Fallback support**: Automatically falls back to plain text if Rich rendering fails
 - **Zero configuration**: Works automatically after installation
 
 ## How it works
 
-This plugin registers a custom `PromptExecutor` class that extends LLM's default
-prompt execution UI. It intercepts the output stream and renders it as formatted
-markdown using the Rich library, providing a much more pleasant reading
-experience compared to plain text output.
+This plugin registers two custom classes:
+
+1. **RichifyPromptExecutor**: Extends LLM's default prompt execution to render
+   output as beautifully formatted markdown using the Rich library.
+
+2. **RichifyChatInterface**: Enhances the interactive chat experience with
+   `prompt_toolkit`, providing advanced input editing, command history, and
+   multi-line editing capabilities similar to modern shells like bash/zsh/fish.
 
 ## Credits
 

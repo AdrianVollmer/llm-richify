@@ -1,11 +1,15 @@
 """
 LLM plugin for beautiful markdown rendering using Rich.
 
-This plugin provides a custom PromptExecutor that renders markdown output
-beautifully using the Rich library, with real-time streaming support.
+This plugin provides:
+- Custom PromptExecutor for rich markdown rendering
+- Custom ChatInterface with advanced input handling via prompt_toolkit
+- Multi-line editing with cursor movement
+- Command history (like bash/zsh/fish)
 """
 
 import sys
+import pathlib
 from typing import Optional
 import llm
 from rich.console import Console, ConsoleOptions, RenderResult
@@ -13,6 +17,14 @@ from rich.live import Live
 from rich.markdown import Markdown, Heading
 from rich.style import Style
 from rich.text import Text
+
+try:
+    from prompt_toolkit import PromptSession
+    from prompt_toolkit.history import FileHistory
+    from prompt_toolkit.key_binding import KeyBindings
+    HAS_PROMPT_TOOLKIT = True
+except ImportError:
+    HAS_PROMPT_TOOLKIT = False
 
 # Global configuration
 MARKDOWN_KWARGS = {
@@ -125,7 +137,68 @@ class RichifyPromptExecutor(llm.PromptExecutor):
             print(text)
 
 
+class RichifyChatInterface(llm.ChatInterface):
+    """
+    Enhanced ChatInterface with prompt_toolkit support.
+
+    Provides advanced input features:
+    - Multi-line editing with cursor movement
+    - Command history (saved to disk)
+    - Emacs/Vi keybindings
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if HAS_PROMPT_TOOLKIT:
+            # Set up history file
+            history_file = llm.user_dir() / "richify_history.txt"
+            self.session = PromptSession(history=FileHistory(str(history_file)))
+        else:
+            self.session = None
+
+    def read_prompt(self) -> str:
+        """Read a single prompt with history support."""
+        if self.session and not self.in_multi:
+            try:
+                return self.session.prompt("> ")
+            except (EOFError, KeyboardInterrupt):
+                return "exit"
+        else:
+            # Fall back to default click.prompt for multi-line accumulation mode
+            return super().read_prompt()
+
+    def read_multiline_prompt(self) -> Optional[str]:
+        """
+        Read multi-line prompt using prompt_toolkit.
+
+        This provides a full-featured editor with:
+        - Cursor movement across lines (arrow keys, Ctrl-A/E, etc.)
+        - History navigation
+        - Multi-line editing
+        """
+        if not HAS_PROMPT_TOOLKIT:
+            # No prompt_toolkit available, fall back to line-by-line
+            return None
+
+        try:
+            # Use prompt_toolkit's multiline mode
+            result = self.session.prompt(
+                "> ",
+                multiline=True,
+                prompt_continuation="  ",
+            )
+            return result
+        except (EOFError, KeyboardInterrupt):
+            return "exit"
+
+
 @llm.hookimpl
 def register_prompt_executor(register):
     """Register the RichifyPromptExecutor for beautiful markdown output."""
     register(RichifyPromptExecutor)
+
+
+@llm.hookimpl
+def register_chat_interface(register):
+    """Register the RichifyChatInterface for advanced input handling."""
+    register(RichifyChatInterface)
